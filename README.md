@@ -33,7 +33,7 @@ This project is compatible with both **Arduino IDE** and **PlatformIO**
 
 ### Prerequisites
 
-Install all external libraries listed in `requirements.txt` before building.
+Install all external libraries listed in `requirements.txt` before building (for Arduino IDE users only).
 
 ### Option 1: Arduino IDE
 
