@@ -15,7 +15,7 @@
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
 #include <string.h>
-#include "Config.h"
+#include "01_Config.h"
 
 LiquidCrystal_I2C lcd(LCD_ADDR, 16, 2);
 

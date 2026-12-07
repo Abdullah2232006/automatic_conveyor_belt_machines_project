@@ -19,9 +19,9 @@
  * ============================================================================
  */
 
-#include "Config.h"
-#include "Motor.h"
-#include "LCD_Display.h"
+#include "01_Config.h"
+#include "02_LCD_Display.h"
+#include "03_Motor.h"
 
 /* ── حالة كل زر لتنعيم الارتجاج ── */
 int btnStopLastLevel   = HIGH;
