@@ -1,0 +1,5 @@
+# Third part libraries used in this project
+# Essential for Arduino IDE users
+# Ignore for platformIO users, as PlatformIO automatically installs libraries from lib_deps in platformio.ini
+
+LiquidCrystal_I2C (by Frank de Brabander)
