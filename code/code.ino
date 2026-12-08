@@ -22,6 +22,8 @@
 #include "01_Config.h"
 #include "02_LCD_Display.h"
 #include "03_Motor.h"
+#include "04_TCS.h"
+#include "05_Servo.h"
 
 /* ── حالة كل زر لتنعيم الارتجاج ── */
 int btnStopLastLevel   = HIGH;
@@ -82,36 +84,38 @@ void demoUpdate() {
 void setup() {
   Serial.begin(9600);
 
-  pinMode(PIN_MOTOR_ENA, OUTPUT);
-  pinMode(PIN_MOTOR_IN1, OUTPUT);
-  pinMode(PIN_MOTOR_IN2, OUTPUT);
-  pinMode(PIN_BTN_STOP,   INPUT_PULLUP);
-  pinMode(PIN_BTN_RESUME, INPUT_PULLUP);
+  // pinMode(PIN_MOTOR_ENA, OUTPUT);
+  // pinMode(PIN_MOTOR_IN1, OUTPUT);
+  // pinMode(PIN_MOTOR_IN2, OUTPUT);
+  // pinMode(PIN_BTN_STOP,   INPUT_PULLUP);
+  // pinMode(PIN_BTN_RESUME, INPUT_PULLUP);
 
   lcdSetup();
-  motorStop();                      // السير يبدأ واقف دايماً
-  delay(1200);                      // وقت شاشة الترحيب
+  // motorStop();                      // السير يبدأ واقف دايماً
+  // delay(1200);                      // وقت شاشة الترحيب
 
 #if DEMO_MODE
-  requestMotorRun();                // في التجربة: الموتور يشتغل على طول
+  // requestMotorRun();                // في التجربة: الموتور يشتغل على طول
   demoLastMs = millis();
   Serial.println(F("=== DEMO MODE: testing Abdellrahman's part standalone ==="));
 #else
   Serial.println(F("=== Abdellrahman control module ready ==="));
 #endif
+
+  servoSetup();
 }
 
 /* ── الحلقة الرئيسية ── */
 
 void loop() {
   /* الأزرار أولاً — شغالة في أي حالة */
-  if (buttonPressed(PIN_BTN_STOP,   btnStopLastLevel,   btnStopLastMs))   forceStop();
-  if (buttonPressed(PIN_BTN_RESUME, btnResumeLastLevel, btnResumeLastMs)) forceResume();
+  // if (buttonPressed(PIN_BTN_STOP,   btnStopLastLevel,   btnStopLastMs))   forceStop();
+  // if (buttonPressed(PIN_BTN_RESUME, btnResumeLastLevel, btnResumeLastMs)) forceResume();
 
-  motorUpdate();                    /* الموتور: يطبق الطلب + الإيقاف الإجباري */
+  // motorUpdate();                    /* الموتور: يطبق الطلب + الإيقاف الإجباري */
 
 #if DEMO_MODE
-  demoUpdate();                     /* محاكاة العدّ — تختفي مع DEMO_MODE = 0 */
+  // demoUpdate();                     /* محاكاة العدّ — تختفي مع DEMO_MODE = 0 */
 #endif
 
   lcdUpdate();                      /* الشاشة */
