@@ -14,8 +14,6 @@
  *
  *    1) العد: عبد الله يزوّد countRed / countGreen / countBlue مباشرة،
  *       والشاشة بتعرضهم لوحدها — مش محتاج يكلم عبد الرحمن
- *    2) الحالة: عبد الله يبلغ بـ setSysStatus(STATUS_RUNNING) أو
- *       STATUS_AUTO_STOPPED (السير خلوص) أو STATUS_OBSTACLE (منتج أحمر)
  *    3) الموتور: عبد الله يطلب بـ requestMotorRun() / requestMotorStop()
  *       حسب الحمل والعائق — والإيقاف الإجباري بيلغي أي طلب منهم
  *    4) القفل: قبل أي حركة سيرفو أو تنبيه، عبد الله يتأكد إن forceStopped
@@ -91,19 +89,28 @@ We use the L293D motor driver uno-style shield with 74HC595 shift registers
 
 enum SysStatus {
   STATUS_RUNNING,        // السير شغال طبيعي
-  STATUS_AUTO_STOPPED,   // إيقاف تلقائي: السير خلوص
+  STATUS_READY,          // السير جاهز / خلوص
   STATUS_OBSTACLE        // عائق مكتشف (منتج أحمر)
 };
+
+enum ProductColor {
+  COLOR_NONE,
+  COLOR_RED,
+  COLOR_GREEN,
+  COLOR_BLUE
+};
+
+volatile ProductColor detectedColor = COLOR_NONE;
 
 // نص كل حالة على الشاشة (الإيقاف الإجباري ليه نصه الخاص جوه كود الشاشة)
 const char* const STATUS_TEXT[] = {
   "Running",        // STATUS_RUNNING
-  "Auto Stopped",   // STATUS_AUTO_STOPPED
+  "Ready",          // STATUS_READY
   "Obstacle!"       // STATUS_OBSTACLE
 };
 
 volatile bool forceStopped   = false;                // الإيقاف الإجباري — الجميع يقرأها
-volatile SysStatus sysStatus = STATUS_AUTO_STOPPED;  // عبد الله يغيرها بـ setSysStatus
+volatile SysStatus sysStatus = STATUS_READY;         // عبد الله يغيرها بـ setSysStatus
 volatile bool motorRequested = false;                // عبد الله يطلبها بدوال الطلب
 
 // عدّادات الألوان — عبد الله يزوّدها في كود العدّ عنده
