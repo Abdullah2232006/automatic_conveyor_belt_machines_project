@@ -69,9 +69,9 @@ We use the L293D motor driver uno-style shield with 74HC595 shift registers
 #define PIN_BTN_RESET    13    // SW3 تصفير العدّاد
 
 // --- Servo Pins ---
-#define SERVO1_PIN        10  // D10: Box 1 gate servo
-#define SERVO2_PIN        9   // D9:  Box 2 gate servo
-#define SERVO3_PIN        A3  // A3:  Box 3 gate servo
+#define SERVORED_PIN      10  // D10: Red box gate servo
+#define SERVOGREEN_PIN    9   // D9:  Green box gate servo
+#define SERVOBLUE_PIN     A3  // A3:  Blue box gate servo
 
 // --- 16x2 I2C LCD Display ---
 #define LCD_SDA_PIN       A4  // A4:  I2C Serial Data
