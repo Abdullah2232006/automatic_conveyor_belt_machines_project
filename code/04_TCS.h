@@ -7,8 +7,9 @@
  *
  *  Contract with 05_Servo.h:
  *    - Sets `detectedColor` (COLOR_RED / COLOR_GREEN / COLOR_BLUE) once per
- *      simulated product, and increments countRed / countGreen / countBlue.
- *    - 05_Servo.h should consume `detectedColor` and reset it to COLOR_NONE.
+ *      simulated product.
+ *    - 05_Servo.h should consume `detectedColor`, reset it to COLOR_NONE
+ *      and update the product count.
  * ============================================================================
  */
 
@@ -16,17 +17,90 @@
 #include <Arduino.h>
 #include "01_Config.h"
 
-#define TCS_DEMO_INTERVAL_MS 2000
 
-/* Initialize TCS3200 pins (kept ready for real sensor integration) */
+/* Initialize TCS3200 pins  */
 void tcsSetup() {
   pinMode(TCS_S2_PIN, OUTPUT);
   pinMode(TCS_S3_PIN, OUTPUT);
   pinMode(TCS_OUT_PIN, INPUT);
 }
 
-/* Non-blocking demo update: cycles Red -> Green -> Blue every 3 seconds */
+
+/* Read the TCS3200 sensor output in pulse width */
+unsigned long tcsRead (bool s2, bool s3) {
+  digitalWrite(TCS_S2_PIN, s2);
+  digitalWrite(TCS_S3_PIN, s3);
+
+  delayMicroseconds(100);  // Wait for output to stabilize
+  unsigned int pulseWidth = pulseIn(TCS_OUT_PIN, LOW, 25000);  // Measure LOW pulse width
+  return pulseWidth;  // Return pulse width in microseconds
+}
+
+
+/* 
+* Read the TCS3200 sensor
+* Detect errors in the sensor
+* Update the detected color state
+*/
 void tcsUpdate() {
+  static uint8_t failCount = 0;
+
+  if (forceStopped) return;
+  if (detectedColor != COLOR_NONE) return;  // Wait until Servo consumes previous color
+
+  // read red, green, blue
+  unsigned long redPulseWidthRaw = tcsRead(false, false);
+  unsigned long greenPulseWidthRaw = tcsRead(true, true);
+  unsigned long bluePulseWidthRaw = tcsRead(false, true);
+
+  // add sensor error detection
+  if (redPulseWidthRaw == 0 || greenPulseWidthRaw == 0 || bluePulseWidthRaw == 0) {
+    failCount++;
+    if (failCount >= 5) {
+      Serial.println(F("[TCS ERROR] Sensor read failed multiple times."));
+      setSysStatus(STATUS_SENSOR_ERR);
+      requestMotorStop();
+      failCount = 0;
+    }
+    return;  // Skip this reading
+  }
+  failCount = 0;
+
+  // calibrate values to 0..255 range
+  int redPulseWidthCalibrated = constrain(map(redPulseWidthRaw, TCS_R_MIN, TCS_R_MAX, 255, 0), 0, 255);
+  int greenPulseWidthCalibrated = constrain(map(greenPulseWidthRaw, TCS_G_MIN, TCS_G_MAX, 255, 0), 0, 255);
+  int bluePulseWidthCalibrated = constrain(map(bluePulseWidthRaw, TCS_B_MIN, TCS_B_MAX, 255, 0), 0, 255);
+
+  //Ignore Empty belt
+  if (redPulseWidthCalibrated < TCS_DETECT_THRESHOLD &&
+      greenPulseWidthCalibrated < TCS_DETECT_THRESHOLD &&
+      bluePulseWidthCalibrated < TCS_DETECT_THRESHOLD) {
+    return;  // No product detected
+  }
+
+  // Determine the detected color based on calibrated values
+  // Change color state
+  if (redPulseWidthCalibrated > greenPulseWidthCalibrated && redPulseWidthCalibrated > bluePulseWidthCalibrated) {
+    setColorState(COLOR_RED);
+    Serial.println(F("[TCS] Detected: RED"));
+  } else if (greenPulseWidthCalibrated > redPulseWidthCalibrated && greenPulseWidthCalibrated > bluePulseWidthCalibrated) {
+    setColorState(COLOR_GREEN);
+    Serial.println(F("[TCS] Detected: GREEN"));
+  } else if (bluePulseWidthCalibrated > redPulseWidthCalibrated && bluePulseWidthCalibrated > greenPulseWidthCalibrated) {
+    setColorState(COLOR_BLUE);
+    Serial.println(F("[TCS] Detected: BLUE"));
+  } else {
+    Serial.println(F("[TCS] Detected: UNKNOWN COLOR"));
+  }
+}
+
+
+/* 
+* DEMO ONLY
+* Non-blocking demo update: cycles Red -> Green -> Blue every 3 seconds
+*/
+
+void tcsDemoUpdate() {
   if (forceStopped) return;                   // Do nothing during Force Stop
   if (detectedColor != COLOR_NONE) return;    // Wait until Servo consumes previous color
 
@@ -37,16 +111,13 @@ void tcsUpdate() {
   lastMs = millis();
 
   if (nextColorIdx == 0) {
-    detectedColor = COLOR_RED;
-    countRed++;
+    setColorState(COLOR_RED);
     Serial.println(F("[TCS DEMO] Detected: RED"));
   } else if (nextColorIdx == 1) {
-    detectedColor = COLOR_GREEN;
-    countGreen++;
+    setColorState(COLOR_GREEN);
     Serial.println(F("[TCS DEMO] Detected: GREEN"));
   } else {
-    detectedColor = COLOR_BLUE;
-    countBlue++;
+    setColorState(COLOR_BLUE);
     Serial.println(F("[TCS DEMO] Detected: BLUE"));
   }
 

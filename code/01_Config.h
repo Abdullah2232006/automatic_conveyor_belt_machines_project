@@ -32,24 +32,11 @@
 #define BTN_DEBOUNCE_MS 50    // تنعيم ارتجاج الأزرار
 #define LCD_UPDATE_MS   250   // الشاشة بتتحدث كل ربع ثانية
 
-/* ── (2) البينات — حسب الـ Schematic Rev 3 (conveyor_belt_wired_L293D) ── */
-/* الأزرار INPUT_PULLUP بدون مقاومات خارجية (الضغط يعطي LOW)              */
-
 /*
-=====================================================================================================================
-This code is written for L293D IC, which we don't have
-We use the L293D motor driver uno-style shield with 74HC595 shift registers
-=====================================================================================================================
+===============
+Pinout Mapping
+===============
 */
-
-// بينات عبد الرحمن — الكود ده بيستخدمها
-// #define PIN_MOTOR_ENA    5    // L293D EN1,2 — سرعة الموتور PWM
-// #define PIN_MOTOR_IN1    7    // L293D IN1 — اتجاه
-// #define PIN_MOTOR_IN2    8    // L293D IN2 — اتجاه
-// #define PIN_BTN_STOP     2    // SW1 زر الإيقاف الإجباري
-// #define PIN_BTN_RESUME   3    // SW2 زر الاستئناف الإجباري
-// شاشة LCD I2C على A4 (SDA) و A5 (SCL) — ثابتة في الأردوينو أونو
-
 
 // --- Motor Driver: Shift register pins ---
 #define PIN_SHIELD_CLK    4   // DIR_CLK   — Shift register clock
@@ -60,7 +47,6 @@ We use the L293D motor driver uno-style shield with 74HC595 shift registers
 // --- Motor Driver: Motor PWM pins ---
 #define PIN_SHIELD_M1_PWM 11  // M1 speed (PWM)
 #define PIN_SHIELD_M2_PWM 3   // M2 speed (PWM)
-
 
 // --- Alert / Emergency / Buttons ---
 #define PIN_ALERT    5   // D1 LED التنبيه الأحمر
@@ -85,12 +71,31 @@ We use the L293D motor driver uno-style shield with 74HC595 shift registers
 #define TCS_S3_PIN        A1  // A1:  Color filter select S3
 #define TCS_OUT_PIN       A2  // A2:  Square-wave frequency output
 
+/*
+=========================
+TCS3200 Configurations
+=========================
+*/
+
+// Dummy Calibration data.
+// #TODO: Replace with real calibration values from TCS3200 sensor after calibration
+#define TCS_R_MIN  25
+#define TCS_R_MAX  180
+#define TCS_G_MIN  30
+#define TCS_G_MAX  200
+#define TCS_B_MIN  20
+#define TCS_B_MAX  170
+
+#define TCS_DETECT_THRESHOLD 50  // Below this (0..255) = empty belt
+#define TCS_DEMO_INTERVAL_MS 2000
+
 /* ── (3) الحالة المشتركة وعدّادات الألوان ──────────────────────────────── */
 
 enum SysStatus {
   STATUS_RUNNING,        // السير شغال طبيعي
   STATUS_READY,          // السير جاهز / خلوص
-  STATUS_OBSTACLE        // عائق مكتشف (منتج أحمر)
+  STATUS_OBSTACLE,
+  STATUS_SENSOR_ERR
 };
 
 enum ProductColor {
@@ -101,12 +106,14 @@ enum ProductColor {
 };
 
 volatile ProductColor detectedColor = COLOR_NONE;
+void setColorState(ProductColor color) { detectedColor = color; } 
 
 // نص كل حالة على الشاشة (الإيقاف الإجباري ليه نصه الخاص جوه كود الشاشة)
 const char* const STATUS_TEXT[] = {
   "Running",        // STATUS_RUNNING
   "Ready",          // STATUS_READY
-  "Obstacle!"       // STATUS_OBSTACLE
+  "Obstacle!",      // STATUS_OBSTACLE
+  "Sensor Error!"
 };
 
 volatile bool forceStopped   = false;                // الإيقاف الإجباري — الجميع يقرأها
