@@ -39,13 +39,24 @@
 #define SHIELD_M2_A_BIT 1   // Q1 — اتجاه A للموتور M2
 #define SHIELD_M2_B_BIT 4   // Q4 — اتجاه B للموتور M2
 
-static uint8_t shieldLatchBits = 0;   // آخر حالة اتبعتت للـ 74HC595
-static bool    motorPinsReady  = false;
-static bool    motorRunning    = false;  // حالة السير الداخلية — متعدلهاش من بره الملف ده
+#define SOFT_START_STEP     15   // PWM increment per step during soft-start
+#define SOFT_START_STEP_MS  40   // ms between soft-start steps (~250ms total)
+#define BRAKE_HOLD_MS       250  // How long to hold (1,1) dynamic brake
+
+static uint8_t       shieldLatchBits = 0;   // آخر حالة اتبعتت للـ 74HC595
+static bool          motorPinsReady  = false;
+static bool          motorRunning    = false;  // حالة السير الداخلية — متعدلهاش من بره الملف ده
+static uint8_t       currentSpeed    = 0;
+static bool          motorStarting   = false;
+static bool          motorBraking    = false;
+static unsigned long motorStepMs     = 0;
+static unsigned long brakeStartMs    = 0;
 
 /* بتبعت حالة الاتجاهات (shieldLatchBits) للـ 74HC595: 8 بتات بالترتيب MSB
  * أولاً على DATA ونبضة CLK مع كل بت، وبعدين نبضة LATCH واحدة بتحدّث الخروجات
- * دفعة واحدة — فمفيش لحظة الموتور شايف فيها حالة نص نص */
+ * دفعة واحدة — فمفيش لحظة الموتور شايف فيها حالة نص نص 
+ * Send data to the 74HC595 shift register and latch it to the outputs.
+ */
 static void shieldLatchWrite() {
   digitalWrite(PIN_SHIELD_LATCH, LOW);
   digitalWrite(PIN_SHIELD_DATA, LOW);
@@ -60,7 +71,7 @@ static void shieldLatchWrite() {
 /* إعداد بينات الشيلد مرة واحدة أول ما أي دالة موتور تتنادى — عشان code.ino
  * ما يحتاجش ينادي دالة setup خاصة بالموتور */
 static void motorPinsSetup() {
-  if (motorPinsReady) return;
+  if (motorPinsReady) return; // runs once
   pinMode(PIN_SHIELD_DATA,   OUTPUT);
   pinMode(PIN_SHIELD_CLK,    OUTPUT);
   pinMode(PIN_SHIELD_LATCH,  OUTPUT);
@@ -77,7 +88,9 @@ static void motorPinsSetup() {
 }
 
 /* بتظبط بتّي الاتجاه وسرعة PWM لموتور واحد — النداء اللي بعدها shieldLatchWrite()
- * هو اللي بيبعت الحالة الجديدة للشريحة */
+ * هو اللي بيبعت الحالة الجديدة للشريحة
+ * Updates the 2 direction bits in shieldLatchBits for motor 1 or 2 using bitWrite() and sets its PWM speed (analogWrite)
+ */
 static void motorSet(uint8_t num, uint8_t inA, uint8_t inB, uint8_t speed) {
   if (num == 1) {
     bitWrite(shieldLatchBits, SHIELD_M1_A_BIT, inA);
@@ -90,14 +103,17 @@ static void motorSet(uint8_t num, uint8_t inA, uint8_t inB, uint8_t speed) {
   }
 }
 
-/* تشغيل السير: الموتورين مع بعض، اتجاه أمامي ثابت، وبالسرعة المحددة في Config */
 void motorRun() {
   motorPinsSetup();
-  motorSet(1, HIGH, LOW, MOTOR_SPEED);
-  motorSet(2, HIGH, LOW, MOTOR_SPEED);
+  motorBraking  = false;
+  currentSpeed  = 0;
+  motorSet(1, HIGH, LOW, 0);
+  motorSet(2, HIGH, LOW, 0);
   shieldLatchWrite();
-  motorRunning = true;
-  Serial.println(F("[MOTOR] Run"));
+  motorRunning  = true;
+  motorStarting = true;
+  motorStepMs   = millis();
+  Serial.println(F("[MOTOR] Soft-Start"));
 }
 
 /* إيقاف عادي: الاتجاهات LOW مع PWM صفر = الموتور بيتحرر وبيزحلق شوية لحد
@@ -107,29 +123,50 @@ void motorStop() {
   motorSet(1, LOW, LOW, 0);
   motorSet(2, LOW, LOW, 0);
   shieldLatchWrite();
-  motorRunning = false;
+  motorRunning  = false;
+  motorStarting = false;
+  motorBraking  = false;
+  currentSpeed  = 0;
   Serial.println(F("[MOTOR] Stopped"));
 }
 
-/* فرملة فورية (Dynamic Brake): الاتجاهين HIGH مع PWM كامل — أطراف الموتور
- * بتتقفل على بعض جوه الـ L293D فالسير بيقف في اللحظة بدل ما يزحلق، ويفضل
- * واقف مايزحلقش طول ما الحالة دي قايمة — ده للإيقاف الإجباري SW1
- * وللعائق الأحمر (STATUS_OBSTACLE) حسب المواصفات */
+
 void motorBrake() {
   motorPinsSetup();
+  motorStarting = false;
+  motorRunning  = false;
+  currentSpeed  = 0;
   motorSet(1, HIGH, HIGH, 255);
   motorSet(2, HIGH, HIGH, 255);
   shieldLatchWrite();
-  motorRunning = false;
-  Serial.println(F("[MOTOR] BRAKE"));
+  motorBraking  = true;
+  brakeStartMs  = millis();
+  Serial.println(F("[MOTOR] BRAKE (1,1)"));
 }
 
-/* بتتندى كل دورة loop: بتطبق الطلب الحالي — الإيقاف الإجباري = فرملة فورية */
+/* بتتندى كل دورة loop: بتدير الفرملة المؤقتة + الإيقاف الإجباري + التدرّج الناعم */
 void motorUpdate() {
+  if (motorBraking && (millis() - brakeStartMs >= BRAKE_HOLD_MS)) {
+    motorStop();
+  }
+
   if (forceStopped) {
     if (motorRunning) motorBrake();
     return;
   }
-  if (motorRequested && !motorRunning) motorRun();
-  if (!motorRequested && motorRunning) motorStop();
+
+  if (motorRequested && !motorRunning && !motorBraking) motorRun();
+  if (!motorRequested && motorRunning)                  motorStop();
+
+  if (motorStarting && motorRunning && (millis() - motorStepMs >= SOFT_START_STEP_MS)) {
+    motorStepMs = millis();
+    if (currentSpeed + SOFT_START_STEP >= MOTOR_SPEED) {
+      currentSpeed  = MOTOR_SPEED;
+      motorStarting = false;
+    } else {
+      currentSpeed += SOFT_START_STEP;
+    }
+    analogWrite(PIN_SHIELD_M1_PWM, currentSpeed);
+    analogWrite(PIN_SHIELD_M2_PWM, currentSpeed);
+  }
 }
