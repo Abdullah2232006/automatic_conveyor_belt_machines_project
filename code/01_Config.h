@@ -1,23 +1,6 @@
 /*
  * ============================================================================
- *  Config.h — ملف الاتفاق الوحيد بين أعضاء الفريق
- * ============================================================================
- *  القاعدة: أي بين، أو متغير مشترك، أو إعداد بيتعدل في الملف ده فقط.
- *  باقي الملفات بتقرأ من هنا ولا أحد يكتب بين في ملف تاني — كده مستحيل
- *  يخبط حد في حد.
- *
- *  ── عقد الدمج بين عبد الرحمن (التحكم والعرض) وعبد الله (الحساسات والفرز) ──
- *  عبد الرحمن كتب: الموتور (Motor.h) + الشاشة (LCD_Display.h) + الأزرار
- *  والإيقاف/الاستئناف الإجباري (ColorSorter.ino).
- *  عبد الله هيكتب: حساس اللون + حساسات IR + السيرفو + العدّ + البيزر والـ LED،
- *  والاتصال بين الجزئين بيحصل عبر اللي في الملف ده بالظبط:
- *
- *    1) العد: عبد الله يزوّد countRed / countGreen / countBlue مباشرة،
- *       والشاشة بتعرضهم لوحدها — مش محتاج يكلم عبد الرحمن
- *    3) الموتور: عبد الله يطلب بـ requestMotorRun() / requestMotorStop()
- *       حسب الحمل والعائق — والإيقاف الإجباري بيلغي أي طلب منهم
- *    4) القفل: قبل أي حركة سيرفو أو تنبيه، عبد الله يتأكد إن forceStopped
- *       == false — لو true معناها النظام مقفول بزر الإيقاف الإجباري
+ * Holds all configuration variables of the system
  * ============================================================================
  */
 
@@ -99,14 +82,44 @@ TCS3200 Configurations
 #define SERVO_ACTIVE_ANGLE  85
 #define SERVO_HOLD_MS       1500
 
-/* ── (3) الحالة المشتركة وعدّادات الألوان ──────────────────────────────── */
+/*
+===================================
+Alert and Emergency Configurations
+===================================
+*/
+
+#define ALERT_BLINK_MS 500
+#define ALERT_BLINK_COUNT 2
+
+/*
+==============================
+System Status
+==============================
+*/
 
 enum SysStatus {
-  STATUS_READY,          // السير جاهز / خلوص
+  STATUS_READY,          // السير جاهز
   STATUS_RUNNING,        // السير شغال طبيعي
   STATUS_OBSTACLE,
   STATUS_SENSOR_ERR
 };
+
+// نص كل حالة على الشاشة (الإيقاف الإجباري ليه نصه الخاص جوه كود الشاشة)
+const char* const STATUS_TEXT[] = {
+  "Ready",          // STATUS_READY
+  "Running",        // STATUS_RUNNING
+  "Obstacle!",      // STATUS_OBSTACLE
+  "Sensor Error!"
+};
+
+volatile SysStatus sysStatus = STATUS_READY;
+void setSysStatus(SysStatus s) { sysStatus = s; }
+
+/*
+==============================
+Color Status
+==============================
+*/
 
 enum ProductColor {
   COLOR_NONE,
@@ -118,25 +131,23 @@ enum ProductColor {
 volatile ProductColor detectedColor = COLOR_NONE;
 void setColorState(ProductColor color) { detectedColor = color; } 
 
-// نص كل حالة على الشاشة (الإيقاف الإجباري ليه نصه الخاص جوه كود الشاشة)
-const char* const STATUS_TEXT[] = {
-  "Running",        // STATUS_RUNNING
-  "Ready",          // STATUS_READY
-  "Obstacle!",      // STATUS_OBSTACLE
-  "Sensor Error!"
-};
+/*
+==============================
+Shared Variables
+==============================
+*/
+volatile bool forceStopped   = false;
+volatile bool motorRequested = false;
 
-volatile bool forceStopped   = false;                // الإيقاف الإجباري — الجميع يقرأها
-volatile SysStatus sysStatus = STATUS_READY;         // عبد الله يغيرها بـ setSysStatus
-volatile bool motorRequested = false;                // عبد الله يطلبها بدوال الطلب
-
-// عدّادات الألوان — عبد الله يزوّدها في كود العدّ عنده
+// color counts
 unsigned int countRed = 0;
 unsigned int countGreen = 0;
 unsigned int countBlue = 0;
 
-/* ── (4) دوال صغيرة بتغير الحالة المشتركة — عبد الله يناديها ───────────── */
-
-void setSysStatus(SysStatus s) { sysStatus = s; }
+/*
+==============================
+Motor Control
+==============================
+*/
 void requestMotorRun()  { motorRequested = true;  }
 void requestMotorStop() { motorRequested = false; }

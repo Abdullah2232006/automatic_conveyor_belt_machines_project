@@ -10,6 +10,10 @@ Servo servoBlue;
 static ProductColor activeServoColor = COLOR_NONE;
 static unsigned long startTime = 0;
 
+
+/*
+* Initialize the servo pins and set them to the home position.
+*/
 void servoSetup() {
   servoRed.attach(SERVORED_PIN);
   servoGreen.attach(SERVOGREEN_PIN);
@@ -21,6 +25,10 @@ void servoSetup() {
   Serial.println(F("[SERVO] Setup complete (all servos at HOME)"));
 }
 
+
+/*
+* Moves servos to home angle
+*/
 void servoStart() {
   servoRed.write(SERVO_HOME_ANGLE);
   servoGreen.write(SERVO_HOME_ANGLE);
@@ -29,6 +37,12 @@ void servoStart() {
   Serial.println(F("[SERVO] System Started"));
 }
 
+
+/*
+* Updates the servo state based on the detected color, system status and color count.
+* If a color is detected, the corresponding servo is activated and the product count is updated.
+* Has a protection for multiple products read by the sensor -> change system state to STATUS_OBSTACLE and stop the motor.
+*/
 void servoUpdate() {
   if (forceStopped || sysStatus == STATUS_READY) return;
 
