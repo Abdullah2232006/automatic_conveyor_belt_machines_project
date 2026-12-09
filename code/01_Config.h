@@ -31,7 +31,7 @@
 #define MOTOR_SPEED     190   // سرعة السير 0..255 — لا تتجاوز 230 (مصدر 9V وموتور 6V)
 #define BTN_DEBOUNCE_MS 50    // تنعيم ارتجاج الأزرار
 #define LCD_UPDATE_MS   250   // الشاشة بتتحدث كل ربع ثانية
-
+#define AbdullahTest 1
 /*
 ===============
 Pinout Mapping
@@ -89,11 +89,21 @@ TCS3200 Configurations
 #define TCS_DETECT_THRESHOLD 50  // Below this (0..255) = empty belt
 #define TCS_DEMO_INTERVAL_MS 2000
 
+/*
+=========================
+TCS3200 Configurations
+=========================
+*/
+
+#define SERVO_HOME_ANGLE    10
+#define SERVO_ACTIVE_ANGLE  85
+#define SERVO_HOLD_MS       1500
+
 /* ── (3) الحالة المشتركة وعدّادات الألوان ──────────────────────────────── */
 
 enum SysStatus {
-  STATUS_RUNNING,        // السير شغال طبيعي
   STATUS_READY,          // السير جاهز / خلوص
+  STATUS_RUNNING,        // السير شغال طبيعي
   STATUS_OBSTACLE,
   STATUS_SENSOR_ERR
 };

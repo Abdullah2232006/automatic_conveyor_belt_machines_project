@@ -10,9 +10,9 @@
 //  * ============================================================================
 //  */
 
-// #pragma once
-// #include <Arduino.h>
-// #include "01_Config.h"
+#pragma once
+#include <Arduino.h>
+#include "01_Config.h"
 
 // bool motorRunning = false;   // حالة الموتور الداخلية — متعدلهاش من بره الملف ده
 
@@ -25,9 +25,9 @@
 // }
 
 // /* إيقاف الموتور: EN صفر مع المدخلات صفر = بيتحرر بأمان (Coast) */
-void motorStop() {
-  Serial.println(F("[MOTOR] Stopped"));
-}
+// void motorStop() {
+//   Serial.println(F("[MOTOR] Stopped"));
+// }
 
 // /* بتتندى كل دورة loop: بتطبق الطلب الحالي، والإيقاف الإجباري بيلغي أي طلب */
 // void motorUpdate() {
@@ -62,3 +62,36 @@ void motorStop() {
 //   digitalWrite(PIN_MOTOR_ENA, HIGH);   // EN لازم يفضل شغال عشان الفرملة تتفعل
 //   motorRunning = false;                // من Config.h — الموتور بقى واقف
 // }
+
+#if AbdullahTest
+
+bool motorRunning = false;
+
+void motorRun() {
+  motorRunning = true;
+  Serial.println(F("[MOTOR DEMO] Running"));
+}
+
+void motorStop() {
+  motorRunning = false;
+  Serial.println(F("[MOTOR DEMO] Stopped"));
+}
+
+void motorBrake() {
+  motorRunning = false;
+  Serial.println(F("[MOTOR DEMO] Braked"));
+}
+
+void motorUpdate() {
+  if (forceStopped) {
+    if (motorRunning) motorStop();
+    return;
+  }
+  if (motorRequested && !motorRunning) motorRun();
+  if (!motorRequested && motorRunning) motorStop();
+}
+
+#else
+Serial.println(F("[MOTOR DEMO] Disabled — set AbdullahTest = 1 in Config.h to enable"));
+
+#endif

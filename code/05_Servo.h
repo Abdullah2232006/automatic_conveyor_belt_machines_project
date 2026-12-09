@@ -3,10 +3,6 @@
 #include <Servo.h>
 #include "01_Config.h"
 
-#define SERVO_HOME_ANGLE    0
-#define SERVO_ACTIVE_ANGLE  45
-#define SERVO_HOLD_MS       1500
-
 Servo servoRed;
 Servo servoGreen;
 Servo servoBlue;
@@ -24,15 +20,16 @@ void servoSetup() {
   servoBlue.write(SERVO_HOME_ANGLE);
 }
 
+void servoStart() {
+  servoRed.write(SERVO_HOME_ANGLE);
+  servoGreen.write(SERVO_HOME_ANGLE);
+  servoBlue.write(SERVO_HOME_ANGLE);
+}
+
 void servoUpdate() {
-  if (forceStopped) return;
+  if (forceStopped || sysStatus == STATUS_READY) return;
 
   if (activeServoColor != COLOR_NONE) {
-
-    if (detectedColor != COLOR_NONE) {
-      setSysStatus(STATUS_OBSTACLE);
-      return;
-    }
     
     if (millis() - startTime >= SERVO_HOLD_MS) {
       if (activeServoColor == COLOR_RED) {
@@ -43,6 +40,12 @@ void servoUpdate() {
         servoBlue.write(SERVO_HOME_ANGLE);
       }
       activeServoColor = COLOR_NONE;
+      return;
+    }
+
+    if (detectedColor != COLOR_NONE) {
+      setSysStatus(STATUS_OBSTACLE);
+      return;
     }
 
     return; // prevent starting a new servo while there is an active one

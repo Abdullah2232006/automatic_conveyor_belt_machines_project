@@ -47,12 +47,21 @@ bool buttonPressed(int pin, int &lastLevel, unsigned long &lastMs) {
 void forceStop() {
   if (forceStopped) return;         // الضغط المتكرر مش هيغير حاجة
   forceStopped = true;
-  motorStop();                      // الموتور يقف فوراً في أي حالة
+  motorBrake();                      // الموتور يقف فوراً في أي حالة
   Serial.println(F("[CTRL] FORCE STOP"));
   // للدمج: عبد الله يقرأ forceStopped ويقف هو كمان (سيرفو وتنبيه)
 }
 
 void forceResume() {
+  // First press at startup: start the system from Ready -> Running
+  if (sysStatus == STATUS_READY) {
+    setSysStatus(STATUS_RUNNING);
+    servoStart();
+    requestMotorRun();
+    Serial.println(F("[CTRL] System Started"));
+    return;
+  }
+
   if (!forceStopped) return;
   forceStopped = false;
 
@@ -89,12 +98,11 @@ void demoUpdate() {
 void setup() {
   Serial.begin(9600);
 
-  lcdSetup();
+  // lcdSetup();
   // motorStop();                      // السير يبدأ واقف دايماً
   // delay(1200);                      // وقت شاشة الترحيب
 
 #if DEMO_MODE
-  // requestMotorRun();                // في التجربة: الموتور يشتغل على طول
   demoLastMs = millis();
   Serial.println(F("=== DEMO MODE: testing Abdellrahman's part standalone ==="));
 #else
@@ -115,15 +123,15 @@ void loop() {
   if (buttonPressed(BTN_FORCE_STOP,   btnStopLastLevel,   btnStopLastMs))   forceStop();
   if (buttonPressed(BTN_RESUME, btnResumeLastLevel, btnResumeLastMs)) forceResume();
 
-  // motorUpdate();                    /* الموتور: يطبق الطلب + الإيقاف الإجباري */
+  motorUpdate();                    /* الموتور: يطبق الطلب + الإيقاف الإجباري */
 
 #if DEMO_MODE
   // demoUpdate();                     /* محاكاة العدّ — تختفي مع DEMO_MODE = 0 */
 #endif
 
-  lcdUpdate();
-  tcsDemoUpdate();
+  // lcdUpdate();
   servoUpdate();
+  tcsDemoUpdate();
 
   if (sysStatus == STATUS_OBSTACLE && !forceStopped) {
     forceStop();
