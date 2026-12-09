@@ -94,6 +94,8 @@ void setup() {
   pinMode(BTN_FORCE_STOP, INPUT_PULLUP);
   pinMode(BTN_RESUME,     INPUT_PULLUP);
   pinMode(PIN_BTN_RESET,  INPUT_PULLUP);
+  pinMode(PIN_ALERT,      OUTPUT);
+  digitalWrite(PIN_ALERT, LOW);
 
   tcsSetup();
   servoSetup();
@@ -114,8 +116,8 @@ void loop() {
   motorUpdate();                    /* الموتور: يطبق الطلب + الإيقاف الإجباري */
   lcdUpdate();
   servoUpdate();
-  tcsDemoUpdate();
-  // tcsUpdate();
+  // tcsDemoUpdate();
+  tcsUpdate();
 
 
   /*
