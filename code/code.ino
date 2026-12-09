@@ -53,10 +53,15 @@ void forceStop() {
 }
 
 void forceResume() {
-  if (!forceStopped) return;        // الاستئناف من غير إيقاف مش هيغير حاجة
+  if (!forceStopped) return;
   forceStopped = false;
+
+  if (sysStatus == STATUS_OBSTACLE) {
+    setSysStatus(STATUS_RUNNING);
+    setColorState(COLOR_NONE);
+  }
+
   Serial.println(F("[CTRL] Force Resume"));
-  // الموتور بيرجع يطبق الطلب الحالي (motorRequested) تلقائياً جوه motorUpdate()
 }
 
 /* ── الوضع التجريبي (DEMO_MODE = 1 في Config.h): ──
@@ -84,12 +89,6 @@ void demoUpdate() {
 void setup() {
   Serial.begin(9600);
 
-  // pinMode(PIN_MOTOR_ENA, OUTPUT);
-  // pinMode(PIN_MOTOR_IN1, OUTPUT);
-  // pinMode(PIN_MOTOR_IN2, OUTPUT);
-  // pinMode(PIN_BTN_STOP,   INPUT_PULLUP);
-  // pinMode(PIN_BTN_RESUME, INPUT_PULLUP);
-
   lcdSetup();
   // motorStop();                      // السير يبدأ واقف دايماً
   // delay(1200);                      // وقت شاشة الترحيب
@@ -102,6 +101,10 @@ void setup() {
   Serial.println(F("=== Abdellrahman control module ready ==="));
 #endif
 
+  pinMode(BTN_FORCE_STOP, INPUT_PULLUP);
+  pinMode(BTN_RESUME,     INPUT_PULLUP);
+
+  tcsSetup();
   servoSetup();
 }
 
@@ -109,8 +112,8 @@ void setup() {
 
 void loop() {
   /* الأزرار أولاً — شغالة في أي حالة */
-  // if (buttonPressed(PIN_BTN_STOP,   btnStopLastLevel,   btnStopLastMs))   forceStop();
-  // if (buttonPressed(PIN_BTN_RESUME, btnResumeLastLevel, btnResumeLastMs)) forceResume();
+  if (buttonPressed(BTN_FORCE_STOP,   btnStopLastLevel,   btnStopLastMs))   forceStop();
+  if (buttonPressed(BTN_RESUME, btnResumeLastLevel, btnResumeLastMs)) forceResume();
 
   // motorUpdate();                    /* الموتور: يطبق الطلب + الإيقاف الإجباري */
 
@@ -118,5 +121,11 @@ void loop() {
   // demoUpdate();                     /* محاكاة العدّ — تختفي مع DEMO_MODE = 0 */
 #endif
 
-  lcdUpdate();                      /* الشاشة */
+  lcdUpdate();
+  tcsDemoUpdate();
+  servoUpdate();
+
+  if (sysStatus == STATUS_OBSTACLE && !forceStopped) {
+    forceStop();
+  }
 }
