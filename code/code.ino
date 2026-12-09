@@ -30,6 +30,8 @@ int btnStopLastLevel   = HIGH;
 unsigned long btnStopLastMs   = 0;
 int btnResumeLastLevel = HIGH;
 unsigned long btnResumeLastMs = 0;
+int btnResetLastLevel  = HIGH;
+unsigned long btnResetLastMs  = 0;
 
 /* بترجع true مرة واحدة عند الضغط الفعلي (الأزرار مربوطة بين البين و GND) */
 bool buttonPressed(int pin, int &lastLevel, unsigned long &lastMs) {
@@ -73,12 +75,19 @@ void forceResume() {
   Serial.println(F("[CTRL] Force Resume"));
 }
 
+void resetCounts() {
+  countRed   = 0;
+  countGreen = 0;
+  countBlue  = 0;
+  Serial.println(F("[CTRL] Counters Reset"));
+}
+
 /* ── الوضع التجريبي (DEMO_MODE = 1 في Config.h): ──
  * بيزوّد العدّادات تلقائياً بدل كود عبد الله عشان عبد الرحمن يجرب
  * الموتور والشاشة والأزرار لوحده قبل الدمج. بتختفي تلقائياً مع DEMO_MODE = 0 */
 #if DEMO_MODE
 
-int demoNextColor = 0;             // تناوب: أخضر ثم أزرق ثم أحمر
+int demoNextColor = 0;
 unsigned long demoLastMs = 0;
 
 void demoUpdate() {
@@ -104,13 +113,14 @@ void setup() {
 
 #if DEMO_MODE
   demoLastMs = millis();
-  Serial.println(F("=== DEMO MODE: testing Abdellrahman's part standalone ==="));
+  // Serial.println(F("=== DEMO MODE: testing Abdellrahman's part standalone ==="));
 #else
   Serial.println(F("=== Abdellrahman control module ready ==="));
 #endif
 
   pinMode(BTN_FORCE_STOP, INPUT_PULLUP);
   pinMode(BTN_RESUME,     INPUT_PULLUP);
+  pinMode(PIN_BTN_RESET,  INPUT_PULLUP);
 
   tcsSetup();
   servoSetup();
@@ -122,6 +132,7 @@ void loop() {
   /* الأزرار أولاً — شغالة في أي حالة */
   if (buttonPressed(BTN_FORCE_STOP,   btnStopLastLevel,   btnStopLastMs))   forceStop();
   if (buttonPressed(BTN_RESUME, btnResumeLastLevel, btnResumeLastMs)) forceResume();
+  if (buttonPressed(PIN_BTN_RESET,    btnResetLastLevel,  btnResetLastMs))  resetCounts();
 
   motorUpdate();                    /* الموتور: يطبق الطلب + الإيقاف الإجباري */
 
@@ -135,5 +146,11 @@ void loop() {
 
   if (sysStatus == STATUS_OBSTACLE && !forceStopped) {
     forceStop();
+    for (int i = 0; i < 4; i++) {
+      digitalWrite(PIN_ALERT, HIGH);
+      delay(500);
+      digitalWrite(PIN_ALERT, LOW);
+      delay(500);
+    }
   }
 }

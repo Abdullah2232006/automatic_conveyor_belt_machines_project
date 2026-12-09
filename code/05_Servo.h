@@ -18,12 +18,15 @@ void servoSetup() {
   servoRed.write(SERVO_HOME_ANGLE);
   servoGreen.write(SERVO_HOME_ANGLE);
   servoBlue.write(SERVO_HOME_ANGLE);
+  Serial.println(F("[SERVO] Setup complete (all servos at HOME)"));
 }
 
 void servoStart() {
   servoRed.write(SERVO_HOME_ANGLE);
   servoGreen.write(SERVO_HOME_ANGLE);
   servoBlue.write(SERVO_HOME_ANGLE);
+
+  Serial.println(F("[SERVO] System Started"));
 }
 
 void servoUpdate() {
@@ -34,16 +37,20 @@ void servoUpdate() {
     if (millis() - startTime >= SERVO_HOLD_MS) {
       if (activeServoColor == COLOR_RED) {
         servoRed.write(SERVO_HOME_ANGLE);
+        Serial.println(F("[SERVO] RED -> HOME"));
       } else if (activeServoColor == COLOR_GREEN) {
         servoGreen.write(SERVO_HOME_ANGLE);
+        Serial.println(F("[SERVO] GREEN -> HOME"));
       } else if (activeServoColor == COLOR_BLUE) {
         servoBlue.write(SERVO_HOME_ANGLE);
+        Serial.println(F("[SERVO] BLUE -> HOME"));
       }
       activeServoColor = COLOR_NONE;
       return;
     }
 
     if (detectedColor != COLOR_NONE) {
+      Serial.println(F("[SERVO] OBSTACLE! New color while servo active"));
       setSysStatus(STATUS_OBSTACLE);
       return;
     }
@@ -55,14 +62,23 @@ void servoUpdate() {
     servoRed.write(SERVO_ACTIVE_ANGLE);
     countRed++;
     activeServoColor = COLOR_RED;
+    Serial.print(F("[SERVO] RED -> ACTIVE (countRed = "));
+    Serial.print(countRed);
+    Serial.println(')');
   } else if (detectedColor == COLOR_GREEN) {
     servoGreen.write(SERVO_ACTIVE_ANGLE);
     countGreen++;
     activeServoColor = COLOR_GREEN;
+    Serial.print(F("[SERVO] GREEN -> ACTIVE (countGreen = "));
+    Serial.print(countGreen);
+    Serial.println(')');
   } else if (detectedColor == COLOR_BLUE) {
     servoBlue.write(SERVO_ACTIVE_ANGLE);
     countBlue++;
     activeServoColor = COLOR_BLUE;
+    Serial.print(F("[SERVO] BLUE -> ACTIVE (countBlue = "));
+    Serial.print(countBlue);
+    Serial.println(')');
   }
 
   if (activeServoColor != COLOR_NONE) {
