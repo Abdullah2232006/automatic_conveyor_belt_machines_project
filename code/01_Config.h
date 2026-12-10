@@ -60,14 +60,13 @@ TCS3200 Configurations
 =========================
 */
 
-// Dummy Calibration data.
-// #TODO: Replace with real calibration values from TCS3200 sensor after calibration
-#define TCS_R_MIN  25
-#define TCS_R_MAX  180
-#define TCS_G_MIN  30
-#define TCS_G_MAX  200
-#define TCS_B_MIN  20
-#define TCS_B_MAX  170
+// Calibration data.
+#define TCS_R_MIN  101
+#define TCS_R_MAX  283
+#define TCS_G_MIN  90
+#define TCS_G_MAX  259
+#define TCS_B_MIN  59
+#define TCS_B_MAX  173
 
 #define TCS_DETECT_THRESHOLD 50  // Below this (0..255) = empty belt
 #define TCS_DEMO_INTERVAL_MS 2000
