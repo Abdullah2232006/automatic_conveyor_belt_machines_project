@@ -6,6 +6,7 @@
 - [Installation and Setup](#installation-and-setup)
 - [Project Rules](#project-rules)
 - [Contribution Rules (Before Push)](#contribution-rules-before-push)
+- [System Flowchart](#system-flowchart)
 - [Project Tree](#project-tree)
 - [Hardware Implementation](#hardware-implementation)
 
@@ -67,6 +68,73 @@ Install all external libraries listed in `requirements.txt` before building (for
 2. **Verify build & hardware testing:** Test and confirm there are **zero errors** on **all three** before pushing: **Arduino IDE**, **PlatformIO**, and the **actual hardware**.
 3. **Follow the single-config rule (`code/01_Config.h`):** Make sure no pins or shared settings were hardcoded in other files and no pin numbers conflict.
 4. **Sync external libraries:** If you added a new third-party library, add it to both `requirements.txt` and `lib_deps` in `platformio.ini`.
+
+---
+
+## System Flowchart
+
+See [docs/system_flowchart.md](docs/system_flowchart.md) for the standalone diagram file.
+
+```mermaid
+flowchart TD
+    Start(["Power On / Reset"]) --> Setup["setup(): Serial 9600, lcdSetup(), motorStop(), delay 1200ms"]
+    Setup --> InitPins["Configure Buttons (D2, D6, D13 INPUT_PULLUP) & Alert LED (D5 LOW)"]
+    InitPins --> InitModules["tcsSetup() & servoSetup() (All Servos -> 10 deg HOME)"]
+    InitModules --> LoopStart(["loop() Start"])
+
+    LoopStart --> BtnStop{"BTN_FORCE_STOP (D6) pressed?"}
+    BtnStop -- Yes --> DoForceStop["forceStop(): forceStopped = true, motorBrake()"]
+    BtnStop -- No --> BtnResume{"BTN_RESUME (D2) pressed?"}
+    DoForceStop --> BtnResume
+
+    BtnResume -- Yes --> IsReady{"sysStatus == STATUS_READY?"}
+    IsReady -- Yes --> StartSys["Set STATUS_RUNNING, servoStart(), requestMotorRun()"]
+    IsReady -- No --> WasStopped{"forceStopped == true?"}
+    WasStopped -- Yes --> ClearStop["forceStopped = false; if OBSTACLE -> STATUS_RUNNING & COLOR_NONE"]
+    WasStopped -- No --> BtnReset
+    StartSys --> BtnReset
+    ClearStop --> BtnReset
+    BtnResume -- No --> BtnReset{"PIN_BTN_RESET (D13) pressed?"}
+
+    BtnReset -- Yes --> DoReset["resetCounts(): R = G = B = 0"]
+    BtnReset -- No --> MotorLcd
+    DoReset --> MotorLcd["motorUpdate() & lcdUpdate() (refresh every 250ms)"]
+
+    MotorLcd --> ActiveCheck{"!forceStopped && sysStatus != READY?"}
+    ActiveCheck -- No --> ObstacleCheck
+    ActiveCheck -- Yes --> ServoActive{"activeServoColor != NONE?"}
+
+    ServoActive -- Yes --> HoldElapsed{"millis() - startTime >= 1500ms?"}
+    HoldElapsed -- Yes --> ServoHome["Return active servo -> 10 deg HOME, activeServoColor = NONE"]
+    HoldElapsed -- No --> NewColorWhileActive{"detectedColor != NONE?"}
+    NewColorWhileActive -- Yes --> SetObstacle["Set STATUS_OBSTACLE"]
+    NewColorWhileActive -- No --> TcsCheck
+
+    ServoActive -- No --> ColorDetected{"detectedColor is R / G / B?"}
+    ColorDetected -- Yes --> ActivateServo["Move matching servo -> 85 deg, increment count, start 1500ms timer, clear detectedColor"]
+    ColorDetected -- No --> TcsCheck
+
+    ServoHome --> TcsCheck
+    SetObstacle --> TcsCheck
+    ActivateServo --> TcsCheck
+
+    TcsCheck{"detectedColor == NONE?"}
+    TcsCheck -- No --> ObstacleCheck
+    TcsCheck -- Yes --> ReadTCS["tcsUpdate(): Read R, G, B pulses via tcsRead()"]
+    ReadTCS --> SensorZero{"Any pulse == 0?"}
+    SensorZero -- Yes --> FailInc["failCount++ (if >= 5 -> STATUS_SENSOR_ERR & requestMotorStop)"]
+    SensorZero -- No --> Calibrate["failCount = 0; map raw pulses to 0..255"]
+    Calibrate --> EmptyBelt{"All channels < 50?"}
+    EmptyBelt -- Yes --> ObstacleCheck
+    EmptyBelt -- No --> ClassifyColor["Set detectedColor to dominant channel (RED / GREEN / BLUE)"]
+    FailInc --> ObstacleCheck
+    ClassifyColor --> ObstacleCheck
+
+    ObstacleCheck{"sysStatus == STATUS_OBSTACLE && !forceStopped?"}
+    ObstacleCheck -- Yes --> Emergency["forceStop() (motorBrake) & blink Alert LED (D5) 2x 500ms"]
+    ObstacleCheck -- No --> LoopStart
+    Emergency --> LoopStart
+```
 
 ---
 
