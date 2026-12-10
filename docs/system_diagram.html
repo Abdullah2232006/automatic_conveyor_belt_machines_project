@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automatic Conveyor Belt Color Sorter — System &amp; Wiring Diagram</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --red: #ef4444;
+      --green: #22c55e;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      line-height: 1.5;
+    }
+    .container { max-width: 1200px; margin: 0 auto; display: grid; gap: 24px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      border-bottom: 1px solid var(--border); padding-bottom: 16px;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; color: #fff; }
+    header p { color: var(--muted); font-size: 0.92rem; }
+    .badge {
+      background: #0284c722; color: var(--accent); border: 1px solid #0284c766;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; overflow-x: auto;
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 14px; color: #e2e8f0; display: flex; align-items: center; gap: 8px; }
+    svg { width: 100%; height: auto; display: block; min-width: 880px; }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; font-size: 0.84rem; color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--accent); font-weight: 600; }
+    code { background: #0f172a; padding: 2px 6px; border-radius: 4px; color: #7dd3fc; font-size: 0.85em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Automatic Conveyor Belt Color Sorting System</h1>
+        <p>Arduino Nano &bull; L293D + 74HC595 Shield (2 DC Motors) &bull; TCS3200 &bull; 3 Gate Servos &bull; 16&times;2 I2C LCD</p>
+      </div>
+      <span class="badge">Matches 01_Config.h Pinout</span>
+    </header>
+
+    <!-- 1. Physical Conveyor & System Architecture -->
+    <section class="card">
+      <h2>1. Physical Conveyor Layout &amp; Signal Flow</h2>
+      <svg viewBox="0 0 1100 390" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+          </marker>
+          <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+          </marker>
+        </defs>
+
+        <!-- Conveyor Belt -->
+        <rect x="70" y="135" width="880" height="72" rx="36" fill="#0f172a" stroke="#475569" stroke-width="3"/>
+        <rect x="95" y="148" width="830" height="46" rx="23" fill="#1e293b" stroke="#334155" stroke-dasharray="10 8" stroke-width="2"/>
+
+        <!-- Rollers / DC Motors M1 & M2 -->
+        <circle cx="108" cy="171" r="24" fill="#334155" stroke="#f59e0b" stroke-width="3"/>
+        <text x="108" y="175" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">M1</text>
+        <text x="108" y="226" text-anchor="middle" fill="#94a3b8" font-size="11">DC Motor 1</text>
+
+        <circle cx="912" cy="171" r="24" fill="#334155" stroke="#f59e0b" stroke-width="3"/>
+        <text x="912" y="175" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">M2</text>
+        <text x="912" y="226" text-anchor="middle" fill="#94a3b8" font-size="11">DC Motor 2</text>
+
+        <!-- Belt direction arrow -->
+        <line x1="165" y1="171" x2="275" y2="171" stroke="#94a3b8" stroke-width="2" marker-end="url(#arrow)"/>
+        <text x="220" y="162" text-anchor="middle" fill="#94a3b8" font-size="11">Belt Flow</text>
+
+        <!-- TCS3200 Sensor -->
+        <rect x="295" y="48" width="120" height="58" rx="8" fill="#1e1b4b" stroke="#a855f7" stroke-width="2"/>
+        <text x="355" y="72" text-anchor="middle" fill="#e9d5ff" font-size="13" font-weight="700">TCS3200</text>
+        <text x="355" y="90" text-anchor="middle" fill="#c084fc" font-size="11">A0, A1, A2</text>
+        <!-- Light beam -->
+        <polygon points="335,106 375,106 390,148 320,148" fill="#a855f722"/>
+        <!-- Product under sensor -->
+        <rect x="339" y="153" width="32" height="32" rx="5" fill="#ef4444" stroke="#fca5a5" stroke-width="2"/>
+
+        <!-- Products on belt -->
+        <rect x="520" y="155" width="28" height="28" rx="5" fill="#22c55e" stroke="#86efac" stroke-width="2"/>
+        <rect x="690" y="155" width="28" height="28" rx="5" fill="#3b82f6" stroke="#93c5fd" stroke-width="2"/>
+
+        <!-- 3 Gate Servos (top) -> 3 Bins (bottom) -->
+        <!-- Red Servo + Bin -->
+        <rect x="460" y="48" width="104" height="48" rx="8" fill="#450a0a" stroke="#ef4444" stroke-width="2"/>
+        <text x="512" y="70" text-anchor="middle" fill="#fecaca" font-size="12" font-weight="700">Servo Red</text>
+        <text x="512" y="86" text-anchor="middle" fill="#fca5a5" font-size="11">D10 (10&deg;&rarr;85&deg;)</text>
+        <line x1="512" y1="96" x2="512" y2="148" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="512" y1="207" x2="512" y2="258" stroke="#ef4444" stroke-width="2" marker-end="url(#arrow)"/>
+        <rect x="465" y="264" width="94" height="50" rx="8" fill="#7f1d1d44" stroke="#ef4444" stroke-width="2"/>
+        <text x="512" y="294" text-anchor="middle" fill="#fca5a5" font-size="13" font-weight="700">RED BIN</text>
+
+        <!-- Green Servo + Bin -->
+        <rect x="615" y="48" width="110" height="48" rx="8" fill="#052e16" stroke="#22c55e" stroke-width="2"/>
+        <text x="670" y="70" text-anchor="middle" fill="#bbf7d0" font-size="12" font-weight="700">Servo Green</text>
+        <text x="670" y="86" text-anchor="middle" fill="#86efac" font-size="11">D9 (10&deg;&rarr;85&deg;)</text>
+        <line x1="670" y1="96" x2="670" y2="148" stroke="#22c55e" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="670" y1="207" x2="670" y2="258" stroke="#22c55e" stroke-width="2" marker-end="url(#arrow)"/>
+        <rect x="620" y="264" width="100" height="50" rx="8" fill="#14532d44" stroke="#22c55e" stroke-width="2"/>
+        <text x="670" y="294" text-anchor="middle" fill="#86efac" font-size="13" font-weight="700">GREEN BIN</text>
+
+        <!-- Blue Servo + Bin -->
+        <rect x="775" y="48" width="106" height="48" rx="8" fill="#172554" stroke="#3b82f6" stroke-width="2"/>
+        <text x="828" y="70" text-anchor="middle" fill="#bfdbfe" font-size="12" font-weight="700">Servo Blue</text>
+        <text x="828" y="86" text-anchor="middle" fill="#93c5fd" font-size="11">A3 (10&deg;&rarr;85&deg;)</text>
+        <line x1="828" y1="96" x2="828" y2="148" stroke="#3b82f6" stroke-width="2" stroke-dasharray="4 3"/>
+        <line x1="828" y1="207" x2="828" y2="258" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow)"/>
+        <rect x="780" y="264" width="96" height="50" rx="8" fill="#1e3a8a44" stroke="#3b82f6" stroke-width="2"/>
+        <text x="828" y="294" text-anchor="middle" fill="#93c5fd" font-size="13" font-weight="700">BLUE BIN</text>
+
+        <!-- State flow bar at bottom -->
+        <rect x="70" y="340" width="880" height="36" rx="8" fill="#0f172a" stroke="#334155"/>
+        <text x="510" y="363" text-anchor="middle" fill="#cbd5e1" font-size="12">
+          State Flow:  Ready (Boot)  &rarr;  BTN_RESUME (D2)  &rarr;  Running (Soft-Start)  &rarr;  Obstacle! (Brake + 2x Alert Blink)  |  Force Stop (D6)
+        </text>
+      </svg>
+    </section>
+
+    <!-- 2. Electrical Wiring & Pinout Diagram -->
+    <section class="card">
+      <h2>2. Electrical Wiring &amp; Power Architecture</h2>
+      <svg viewBox="0 0 1100 560" xmlns="http://www.w3.org/2000/svg">
+        <!-- Power Supplies (Top) -->
+        <rect x="30" y="20" width="230" height="72" rx="10" fill="#451a03" stroke="#f59e0b" stroke-width="2"/>
+        <text x="145" y="46" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="700">External 9V Supply</text>
+        <text x="145" y="66" text-anchor="middle" fill="#fcd34d" font-size="11">Motors Only (PWR Jumper REMOVED)</text>
+        <text x="145" y="82" text-anchor="middle" fill="#94a3b8" font-size="10">+M &amp; GND &rarr; Shield EXT_PWR</text>
+
+        <rect x="435" y="20" width="230" height="72" rx="10" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/>
+        <text x="550" y="46" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="700">Arduino Nano 5V (USB)</text>
+        <text x="550" y="66" text-anchor="middle" fill="#7dd3fc" font-size="11">Logic Power: Shield 5V, LCD, TCS3200</text>
+        <text x="550" y="82" text-anchor="middle" fill="#94a3b8" font-size="10">Common GND tied to all supplies</text>
+
+        <rect x="840" y="20" width="230" height="72" rx="10" fill="#064e3b" stroke="#22c55e" stroke-width="2"/>
+        <text x="955" y="46" text-anchor="middle" fill="#d1fae5" font-size="13" font-weight="700">External 5V 2A Supply</text>
+        <text x="955" y="66" text-anchor="middle" fill="#6ee7b7" font-size="11">3 Servos Power (+5V Rail)</text>
+        <text x="955" y="82" text-anchor="middle" fill="#94a3b8" font-size="10">GND tied to Nano GND</text>
+
+        <!-- Center: Arduino Nano -->
+        <rect x="415" y="135" width="270" height="390" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+        <text x="550" y="166" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="700">ARDUINO NANO</text>
+        <text x="550" y="184" text-anchor="middle" fill="#38bdf8" font-size="11">ATmega328P (5V Logic)</text>
+
+        <!-- Left Pins (Digital Shield + Buttons + Alert) -->
+        <g font-size="12" font-family="monospace">
+          <text x="430" y="218" fill="#fbbf24">D3  (M2 PWM)</text>
+          <text x="430" y="246" fill="#fbbf24">D4  (DIR_CLK)</text>
+          <text x="430" y="274" fill="#fbbf24">D7  (DIR_EN)</text>
+          <text x="430" y="302" fill="#fbbf24">D8  (DIR_SER)</text>
+          <text x="430" y="330" fill="#fbbf24">D11 (M1 PWM)</text>
+          <text x="430" y="358" fill="#fbbf24">D12 (DIR_LATCH)</text>
+
+          <text x="430" y="400" fill="#f87171">D5  (PIN_ALERT)</text>
+          <text x="430" y="430" fill="#cbd5e1">D2  (BTN_RESUME)</text>
+          <text x="430" y="458" fill="#cbd5e1">D6  (BTN_FORCE_STOP)</text>
+          <text x="430" y="486" fill="#cbd5e1">D13 (PIN_BTN_RESET)</text>
+        </g>
+
+        <!-- Right Pins (Servos + TCS + LCD) -->
+        <g font-size="12" font-family="monospace" text-anchor="end">
+          <text x="670" y="218" fill="#fca5a5">(SERVO RED)   D10</text>
+          <text x="670" y="246" fill="#86efac">(SERVO GREEN)  D9</text>
+          <text x="670" y="274" fill="#93c5fd">(SERVO BLUE)   A3</text>
+
+          <text x="670" y="330" fill="#d8b4fe">(TCS S2)       A0</text>
+          <text x="670" y="358" fill="#d8b4fe">(TCS S3)       A1</text>
+          <text x="670" y="386" fill="#d8b4fe">(TCS OUT)      A2</text>
+
+          <text x="670" y="446" fill="#67e8f9">(LCD SDA)      A4</text>
+          <text x="670" y="474" fill="#67e8f9">(LCD SCL)      A5</text>
+        </g>
+
+        <!-- Left Module 1: L293D + 74HC595 Shield -->
+        <rect x="30" y="185" width="270" height="190" rx="12" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+        <text x="165" y="212" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="700">L293D + 74HC595 Shield</text>
+        <text x="165" y="232" text-anchor="middle" fill="#94a3b8" font-size="11">M1 &amp; M2 DC Motors (9V EXT_PWR)</text>
+        <text x="165" y="256" text-anchor="middle" fill="#cbd5e1" font-size="11">5V &larr; Nano 5V | GND &larr; Nano GND</text>
+        <text x="165" y="286" text-anchor="middle" fill="#fbbf24" font-size="11">D3, D4, D7, D8, D11, D12 (1-to-1)</text>
+        <rect x="65" y="310" width="85" height="44" rx="6" fill="#0f172a" stroke="#f59e0b"/>
+        <text x="107" y="336" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">M1 (DC)</text>
+        <rect x="180" y="310" width="85" height="44" rx="6" fill="#0f172a" stroke="#f59e0b"/>
+        <text x="222" y="336" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">M2 (DC)</text>
+
+        <!-- Shield lines -->
+        <line x1="300" y1="214" x2="415" y2="214" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="300" y1="242" x2="415" y2="242" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="300" y1="270" x2="415" y2="270" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="300" y1="298" x2="415" y2="298" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="300" y1="326" x2="415" y2="326" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="300" y1="354" x2="415" y2="354" stroke="#f59e0b" stroke-width="2"/>
+        <line x1="145" y1="92" x2="145" y2="185" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 3"/>
+
+        <!-- Left Module 2: Alert LED & Buttons -->
+        <rect x="30" y="392" width="270" height="125" rx="12" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+        <text x="165" y="416" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="700">Alert LED &amp; 3 Buttons</text>
+        <text x="165" y="438" text-anchor="middle" fill="#f87171" font-size="11">D5 &rarr; 220&Omega; &rarr; Red LED &rarr; GND</text>
+        <text x="165" y="464" text-anchor="middle" fill="#cbd5e1" font-size="11">D2 (Resume) / D6 (Stop) / D13 (Reset)</text>
+        <text x="165" y="484" text-anchor="middle" fill="#94a3b8" font-size="11">INPUT_PULLUP (Press connects to GND)</text>
+
+        <line x1="300" y1="396" x2="415" y2="396" stroke="#ef4444" stroke-width="2"/>
+        <line x1="300" y1="426" x2="415" y2="426" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="300" y1="454" x2="415" y2="454" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="300" y1="482" x2="415" y2="482" stroke="#94a3b8" stroke-width="2"/>
+
+        <!-- Right Module 1: 3 Gate Servos -->
+        <rect x="800" y="185" width="270" height="110" rx="12" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
+        <text x="935" y="210" text-anchor="middle" fill="#d1fae5" font-size="14" font-weight="700">3 Gate Servos (External 5V)</text>
+        <text x="935" y="232" text-anchor="middle" fill="#fca5a5" font-size="11">Red Servo &larr; D10</text>
+        <text x="935" y="252" text-anchor="middle" fill="#86efac" font-size="11">Green Servo &larr; D9</text>
+        <text x="935" y="272" text-anchor="middle" fill="#93c5fd" font-size="11">Blue Servo &larr; A3</text>
+        <line x1="685" y1="214" x2="800" y2="214" stroke="#ef4444" stroke-width="2"/>
+        <line x1="685" y1="242" x2="800" y2="242" stroke="#22c55e" stroke-width="2"/>
+        <line x1="685" y1="270" x2="800" y2="270" stroke="#3b82f6" stroke-width="2"/>
+        <line x1="955" y1="92" x2="955" y2="185" stroke="#22c55e" stroke-width="2" stroke-dasharray="5 3"/>
+
+        <!-- Right Module 2: TCS3200 -->
+        <rect x="800" y="310" width="270" height="96" rx="12" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+        <text x="935" y="334" text-anchor="middle" fill="#e9d5ff" font-size="14" font-weight="700">TCS3200 Color Sensor</text>
+        <text x="935" y="356" text-anchor="middle" fill="#d8b4fe" font-size="11">S2 &larr; A0 | S3 &larr; A1 | OUT &rarr; A2</text>
+        <text x="935" y="378" text-anchor="middle" fill="#94a3b8" font-size="11">S0 &rarr; 5V, S1 &rarr; GND (20% scaling)</text>
+        <line x1="685" y1="326" x2="800" y2="326" stroke="#a855f7" stroke-width="2"/>
+        <line x1="685" y1="354" x2="800" y2="354" stroke="#a855f7" stroke-width="2"/>
+        <line x1="685" y1="382" x2="800" y2="382" stroke="#a855f7" stroke-width="2"/>
+
+        <!-- Right Module 3: 16x2 I2C LCD -->
+        <rect x="800" y="422" width="270" height="95" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+        <text x="935" y="446" text-anchor="middle" fill="#e0f2fe" font-size="14" font-weight="700">16&times;2 I2C LCD (0x27)</text>
+        <text x="935" y="468" text-anchor="middle" fill="#67e8f9" font-size="11">SDA &harr; A4 | SCL &harr; A5</text>
+        <text x="935" y="490" text-anchor="middle" fill="#94a3b8" font-size="11">Line 1: Status | Line 2: R / G / B Counts</text>
+        <line x1="685" y1="442" x2="800" y2="442" stroke="#38bdf8" stroke-width="2"/>
+        <line x1="685" y1="470" x2="800" y2="470" stroke="#38bdf8" stroke-width="2"/>
+
+        <!-- Common GND bus at bottom -->
+        <rect x="30" y="532" width="1040" height="22" rx="6" fill="#334155"/>
+        <text x="550" y="547" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="700">
+          COMMON GROUND (GND): Nano GND &harr; Shield GND &harr; External 9V (-) &harr; External Servo 5V (-) &harr; TCS3200 GND &harr; LCD GND &harr; Buttons &harr; LED (-)
+        </text>
+      </svg>
+
+      <div class="legend">
+        <span><i class="dot" style="background:#f59e0b"></i> Motor Driver / 9V</span>
+        <span><i class="dot" style="background:#22c55e"></i> Servos / External 5V</span>
+        <span><i class="dot" style="background:#a855f7"></i> TCS3200 Sensor</span>
+        <span><i class="dot" style="background:#38bdf8"></i> I2C LCD / Nano Logic</span>
+        <span><i class="dot" style="background:#ef4444"></i> Alert LED / Red Channel</span>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
