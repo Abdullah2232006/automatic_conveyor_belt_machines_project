@@ -131,16 +131,24 @@ void motorStop() {
 }
 
 
+/*
+ * Engages immediate Dynamic Braking on M1 and M2:
+ *  - Cancels any active soft-start and marks the motor as no longer running.
+ *  - Drives both direction inputs HIGH (1,1) with full PWM (255), shorting the
+ *    motor terminals together inside the L293D to stop the belt without coasting.
+ *  - Starts the BRAKE_HOLD_MS (250ms) timer so motorUpdate() releases the brake
+ *    to motorStop() automatically.
+ */
 void motorBrake() {
   motorPinsSetup();
   motorStarting = false;
   motorRunning  = false;
   currentSpeed  = 0;
-  motorSet(1, HIGH, HIGH, 255);
-  motorSet(2, HIGH, HIGH, 255);
-  shieldLatchWrite();
+  motorSet(1, HIGH, HIGH, 255);     // Dynamic brake on M1: both inputs HIGH, full enable
+  motorSet(2, HIGH, HIGH, 255);     // Dynamic brake on M2: both inputs HIGH, full enable
+  shieldLatchWrite();               // Latch new direction bits to 74HC595
   motorBraking  = true;
-  brakeStartMs  = millis();
+  brakeStartMs  = millis();         // Track brake duration for auto-release in motorUpdate()
   Serial.println(F("[MOTOR] BRAKE (1,1)"));
 }
 
