@@ -83,7 +83,8 @@ void tcsUpdate() {
     return;  // No product detected
   }
 
-  // Determine the detected color based on calibrated values
+  // Determine the detected color based on calibrated values (0..255)
+  // The color with the highest calibrated value is considered the detected color
   // Change color state
   if (redPulseWidthCalibrated > greenPulseWidthCalibrated && redPulseWidthCalibrated > bluePulseWidthCalibrated) {
     setColorState(COLOR_RED);
@@ -132,6 +133,7 @@ void tcsDemoUpdate() {
 
 
 /*
+ * DEMO ONLY
  * Interactive Serial color injection for hardware-free simulation (DEMO_MODE = 1).
  * Type 'r', 'g', or 'b' in Serial Monitor; shares TCS_COOLDOWN_MS with tcsUpdate().
  */
