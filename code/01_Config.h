@@ -70,6 +70,8 @@ TCS3200 Configurations
 
 #define TCS_DETECT_THRESHOLD 50  // Below this (0..255) = empty belt
 #define TCS_DEMO_INTERVAL_MS 2000
+#define TCS_COOLDOWN_MS      500  // Ignore same item while passing sensor
+
 
 /*
 =========================
