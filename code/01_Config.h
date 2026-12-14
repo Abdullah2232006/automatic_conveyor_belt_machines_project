@@ -92,7 +92,7 @@ TCS3200 Configurations
 =========================
 */
 
-#define SERVO_HOME_ANGLE    0
+#define SERVO_HOME_ANGLE    10
 #define SERVO_ACTIVE_ANGLE  75
 #define SERVO_HOLD_MS       2500
 
