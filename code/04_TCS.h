@@ -124,3 +124,41 @@ void tcsDemoUpdate() {
   // value of nextColorIdx will repeat in a cycle: 0 → 1 → 2 → 0 forever. 
   nextColorIdx = (nextColorIdx + 1) % 3;
 }
+
+
+/*
+ * Interactive Serial color injection for hardware-free simulation (DEMO_MODE = 1).
+ * Type 'r', 'g', or 'b' in Serial Monitor; shares TCS_COOLDOWN_MS with tcsUpdate().
+ */
+void tcsSerialTestUpdate() {
+  static unsigned long lastDetectMs = 0;
+  static bool cooldownActive = false;
+
+  if (forceStopped || sysStatus == STATUS_READY) return;
+  if (detectedColor != COLOR_NONE) return;
+
+  if (cooldownActive) {
+    if (millis() - lastDetectMs < TCS_COOLDOWN_MS) {
+      while (Serial.available()) Serial.read();
+      return;
+    }
+    cooldownActive = false;
+  }
+
+  if (!Serial.available()) return;
+  char c = tolower(Serial.read());
+  if (c == 'r') {
+    setColorState(COLOR_RED);
+    Serial.println(F("[SIM] Injected: RED"));
+  } else if (c == 'g') {
+    lastDetectMs = millis();
+    cooldownActive = true;
+    setColorState(COLOR_GREEN);
+    Serial.println(F("[SIM] Injected: GREEN"));
+  } else if (c == 'b') {
+    lastDetectMs = millis();
+    cooldownActive = true;
+    setColorState(COLOR_BLUE);
+    Serial.println(F("[SIM] Injected: BLUE"));
+  }
+}

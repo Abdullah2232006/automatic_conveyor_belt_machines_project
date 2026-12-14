@@ -117,8 +117,11 @@ void loop() {
   motorUpdate();                    /* الموتور: يطبق الطلب + الإيقاف الإجباري */
   lcdUpdate();
   servoUpdate();
-  // tcsDemoUpdate();
+#if DEMO_MODE
+  tcsSerialTestUpdate();
+#else
   tcsUpdate();
+#endif
 
 
   /*
