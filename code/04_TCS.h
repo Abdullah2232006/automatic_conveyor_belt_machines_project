@@ -45,7 +45,7 @@ unsigned long tcsRead (bool s2, bool s3) {
 void tcsUpdate() {
   static uint8_t failCount = 0;
 
-  if (forceStopped || sysStatus == STATUS_READY) return;
+  if (forceStopped || sysStatus != STATUS_RUNNING) return;
   if (detectedColor != COLOR_NONE) return;  // Wait until Servo consumes previous color
 
   // read red, green, blue
@@ -101,7 +101,7 @@ void tcsUpdate() {
 */
 
 void tcsDemoUpdate() {
-  if (forceStopped || sysStatus == STATUS_READY) return;                   // Do nothing during Force Stop
+  if (forceStopped || sysStatus != STATUS_RUNNING) return;                   // Do nothing during Force Stop
   if (detectedColor != COLOR_NONE) return;    // Wait until Servo consumes previous color
 
   static unsigned long lastMs = 0;
@@ -134,7 +134,7 @@ void tcsSerialTestUpdate() {
   static unsigned long lastDetectMs = 0;
   static bool cooldownActive = false;
 
-  if (forceStopped || sysStatus == STATUS_READY) return;
+  if (forceStopped || sysStatus != STATUS_RUNNING) return;
   if (detectedColor != COLOR_NONE) return;
 
   if (cooldownActive) {

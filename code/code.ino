@@ -59,6 +59,16 @@ void forceResume() {
     return;
   }
 
+  // Recover from TCS sensor error and restart the belt
+  if (sysStatus == STATUS_SENSOR_ERR) {
+    forceStopped = false;
+    setSysStatus(STATUS_RUNNING);
+    setColorState(COLOR_NONE);
+    requestMotorRun();
+    Serial.println(F("[CTRL] Resumed from Sensor Error"));
+    return;
+  }
+
   if (!forceStopped) return;
   forceStopped = false;
 
