@@ -14,6 +14,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
+#include <stdio.h>
 #include <string.h>
 #include "01_Config.h"
 
@@ -25,14 +26,6 @@ void lcdPrintLine16(const char* text) {
   if (len > 16) len = 16;
   lcd.print(text);
   for (int i = len; i < 16; i++) lcd.print(' ');
-}
-
-/* بتطبع رقم العدّاد في 3 خانات ثابتة عشان الأرقام ما تزحلقش على بعضها */
-void lcdPrintCount3(unsigned int n) {
-  if (n > 999) n = 999;
-  if (n < 100) lcd.print(' ');
-  if (n < 10)  lcd.print(' ');
-  lcd.print(n);
 }
 
 /* إعداد الشاشة ورسالة الترحيب */
@@ -55,13 +48,9 @@ void lcdUpdate() {
   if (forceStopped) lcdPrintLine16("Force Stopped");
   else              lcdPrintLine16(STATUS_TEXT[sysStatus]);
 
-  /* السطر الثاني: عدد كل لون (14 حرف + مسافتين = 16 بالظبط) */
+  /* Row 2: compact color counts (R:<red>|G:<green>|B:<blue>), padded to 16 chars */
+  char line2[17];
+  snprintf(line2, sizeof(line2), "R:%u - G:%u - B:%u", countRed, countGreen, countBlue);
   lcd.setCursor(0, 1);
-  lcd.print("R");
-  lcdPrintCount3(countRed);
-  lcd.print(" G");
-  lcdPrintCount3(countGreen);
-  lcd.print(" B");
-  lcdPrintCount3(countBlue);
-  lcd.print("  ");
+  lcdPrintLine16(line2);
 }
