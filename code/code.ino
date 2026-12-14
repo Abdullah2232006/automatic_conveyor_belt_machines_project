@@ -141,6 +141,8 @@ void loop() {
   */
   if (sysStatus == STATUS_OBSTACLE && !forceStopped) {
     forceStop();
+    delay(255);    // Hold dynamic brake for 255ms
+    motorStop();   // Release the (1,1) brake before blinking
     for (int i = 0; i < ALERT_BLINK_COUNT; i++) {
       digitalWrite(PIN_ALERT, HIGH);
       delay(ALERT_BLINK_MS);

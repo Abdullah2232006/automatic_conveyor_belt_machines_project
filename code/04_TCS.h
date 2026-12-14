@@ -26,14 +26,19 @@ void tcsSetup() {
 }
 
 
-/* Read the TCS3200 sensor output in pulse width */
-unsigned long tcsRead (bool s2, bool s3) {
+/* Read the TCS3200 sensor output in pulse width (averaged over TCS_SAMPLES) */
+unsigned long tcsRead(bool s2, bool s3) {
   digitalWrite(TCS_S2_PIN, s2);
   digitalWrite(TCS_S3_PIN, s3);
 
   delayMicroseconds(100);  // Wait for output to stabilize
-  unsigned int pulseWidth = pulseIn(TCS_OUT_PIN, LOW, 25000);  // Measure LOW pulse width
-  return pulseWidth;  // Return pulse width in microseconds
+  unsigned long sum = 0;
+  for (uint8_t i = 0; i < TCS_SAMPLES; i++) {
+    unsigned long pulseWidth = pulseIn(TCS_OUT_PIN, LOW, 25000);  // Measure LOW pulse width
+    if (pulseWidth == 0) return 0;  // Fast exit on sensor timeout
+    sum += pulseWidth;
+  }
+  return sum / TCS_SAMPLES;  // Return averaged pulse width in microseconds
 }
 
 

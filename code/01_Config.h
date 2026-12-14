@@ -81,21 +81,27 @@ Calibration data
 #define TCS_B_MIN 80
 #define TCS_B_MAX 180
 
-#define TCS_DETECT_THRESHOLD 50  // Below this (0..255) = empty belt
-#define TCS_DEMO_INTERVAL_MS 2000
-#define TCS_COOLDOWN_MS      500  // Ignore same item while passing sensor
-
-
 /*
 =========================
 TCS3200 Configurations
 =========================
 */
 
+#define TCS_DETECT_THRESHOLD 50  // Below this (0..255) = empty belt
+#define TCS_SAMPLES          5   // Samples averaged per channel in tcsRead()
+#define TCS_DEMO_INTERVAL_MS 2000
+#define TCS_COOLDOWN_MS      500  // Ignore same item while passing sensor
+
+
+/*
+=========================
+Servo Configurations
+=========================
+*/
+
 #define SERVO_HOME_ANGLE    10
 #define SERVO_ACTIVE_ANGLE  75
 #define SERVO_HOLD_MS       2500
-
 /*
 ===================================
 Alert and Emergency Configurations
