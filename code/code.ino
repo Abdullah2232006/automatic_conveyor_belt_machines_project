@@ -88,8 +88,9 @@ void setup() {
   Serial.begin(9600);
 
   lcdSetup();
+  motorPinsSetup();
   motorStop();                      // السير يبدأ واقف دايماً
-  delay(1200);                      // وقت شاشة الترحيب
+  // delay(1200);                      // وقت شاشة الترحيب
 
   pinMode(BTN_FORCE_STOP, INPUT_PULLUP);
   pinMode(BTN_RESUME,     INPUT_PULLUP);
