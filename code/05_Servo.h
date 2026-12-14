@@ -60,12 +60,7 @@ void servoUpdate() {
         Serial.println(F("[SERVO] BLUE -> HOME"));
       }
       activeServoColor = COLOR_NONE;
-      return;
-    }
-
-    if (detectedColor != COLOR_NONE) {
-      Serial.println(F("[SERVO] OBSTACLE! New color while servo active"));
-      setSysStatus(STATUS_OBSTACLE);
+      setColorState(COLOR_NONE);  // Ready for next color now that servo returned home
       return;
     }
 
@@ -97,6 +92,5 @@ void servoUpdate() {
 
   if (activeServoColor != COLOR_NONE) {
     startTime = millis();
-    setColorState(COLOR_NONE);  // Reset detectedColor so it only triggers once
   }
 }

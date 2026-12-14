@@ -9,7 +9,7 @@
 
 /* ── (1) الإعدادات ─────────────────────────────────────────────────────── */
 
-#define DEMO_MODE       1     // 1 = تجربة مستقلة بلا حساسات عبد الله | 0 = بعد الدمج
+#define DEMO_MODE       0     // 1 = تجربة مستقلة بلا حساسات عبد الله | 0 = بعد الدمج
 #define LCD_ADDR        0x27  // عنوان شاشة I2C (لو الشاشة سوداء جرّب 0x3F)
 #define MOTOR_SPEED     190   // سرعة السير 0..255 — لا تتجاوز 230 (مصدر 9V وموتور 6V)
 #define BTN_DEBOUNCE_MS 50    // تنعيم ارتجاج الأزرار
@@ -60,13 +60,26 @@ TCS3200 Configurations
 =========================
 */
 
-// Calibration data.
-#define TCS_R_MIN  101
-#define TCS_R_MAX  283
-#define TCS_G_MIN  90
-#define TCS_G_MAX  259
-#define TCS_B_MIN  59
-#define TCS_B_MAX  173
+/*
+=========================
+Calibration data
+=========================
+*/
+// Old calibration data
+// #define TCS_R_MIN  101
+// #define TCS_R_MAX  283
+// #define TCS_G_MIN  90
+// #define TCS_G_MAX  259
+// #define TCS_B_MIN  59
+// #define TCS_B_MAX  173
+
+// Current calibration data
+#define TCS_R_MIN 110
+#define TCS_R_MAX 264
+#define TCS_G_MIN 122
+#define TCS_G_MAX 253
+#define TCS_B_MIN 80
+#define TCS_B_MAX 180
 
 #define TCS_DETECT_THRESHOLD 50  // Below this (0..255) = empty belt
 #define TCS_DEMO_INTERVAL_MS 2000
@@ -79,9 +92,9 @@ TCS3200 Configurations
 =========================
 */
 
-#define SERVO_HOME_ANGLE    10
-#define SERVO_ACTIVE_ANGLE  85
-#define SERVO_HOLD_MS       1500
+#define SERVO_HOME_ANGLE    0
+#define SERVO_ACTIVE_ANGLE  75
+#define SERVO_HOLD_MS       2500
 
 /*
 ===================================
