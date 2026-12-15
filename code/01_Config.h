@@ -158,6 +158,7 @@ Shared Variables
 */
 volatile bool forceStopped   = false;
 volatile bool motorRequested = false;
+volatile bool servoBusy      = false;
 
 // color counts
 unsigned int countRed = 0;

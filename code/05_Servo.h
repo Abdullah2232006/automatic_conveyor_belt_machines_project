@@ -39,6 +39,8 @@ void servoStart() {
   servoRed.write(SERVO_HOME_ANGLE);
   servoGreen.write(SERVO_HOME_ANGLE);
   servoBlue.write(SERVO_HOME_ANGLE);
+  servoBusy = false;
+  digitalWrite(PIN_ALERT, LOW);
 
   Serial.println(F("[SERVO] System Started"));
 }
@@ -77,6 +79,8 @@ void servoUpdate() {
         Serial.println(F("[SERVO] BLUE -> HOME"));
       }
       activeServoColor = COLOR_NONE;
+      servoBusy = false;
+      digitalWrite(PIN_ALERT, LOW);     // LED OFF: safe to add next product
       setColorState(COLOR_NONE);  // Ready for next color now that servo returned home
       return;
     }
@@ -109,5 +113,7 @@ void servoUpdate() {
 
   if (activeServoColor != COLOR_NONE) {
     startTime = millis();
+    servoBusy = true;
+    digitalWrite(PIN_ALERT, HIGH);  // LED ON: sorting in progress, do not add another product
   }
 }

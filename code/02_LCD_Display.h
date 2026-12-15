@@ -45,12 +45,13 @@ void lcdUpdate() {
 
   /* السطر الأول: الحالة */
   lcd.setCursor(0, 0);
-  if (forceStopped) lcdPrintLine16("Force Stopped");
-  else              lcdPrintLine16(STATUS_TEXT[sysStatus]);
+  if (forceStopped)   lcdPrintLine16("Force Stopped");
+  else if (servoBusy) lcdPrintLine16("Sorting - Wait");
+  else                lcdPrintLine16(STATUS_TEXT[sysStatus]);
 
   /* Row 2: compact color counts (R:<red>|G:<green>|B:<blue>), padded to 16 chars */
   char line2[17];
-  snprintf(line2, sizeof(line2), "R:%u - G:%u - B:%u", countRed, countGreen, countBlue);
+  snprintf(line2, sizeof(line2), "R:%u-G:%u-B:%u", countRed, countGreen, countBlue);
   lcd.setCursor(0, 1);
   lcdPrintLine16(line2);
 }
