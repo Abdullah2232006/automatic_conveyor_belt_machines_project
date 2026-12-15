@@ -63,7 +63,7 @@ void servoUpdate() {
     return;
   }
 
-  if (sysStatus == STATUS_READY) return;
+  if (sysStatus != STATUS_RUNNING) return;
 
   if (activeServoColor != COLOR_NONE) {
     

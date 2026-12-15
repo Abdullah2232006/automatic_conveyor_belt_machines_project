@@ -88,6 +88,8 @@ TCS3200 Configurations
 */
 
 #define TCS_DETECT_THRESHOLD 50  // Below this (0..255) = empty belt
+#define TCS_COLOR_MARGIN     15  // Min gap (highest - 2nd highest) to reject white/grey
+#define TCS_CONFIRM_READS    2   // Consecutive matching reads required before sorting
 #define TCS_SAMPLES          5   // Samples averaged per channel in tcsRead()
 #define TCS_DEMO_INTERVAL_MS 2000
 #define TCS_COOLDOWN_MS      500  // Ignore same item while passing sensor
@@ -103,13 +105,13 @@ Servo Configurations
 #define SERVO_ACTIVE_ANGLE  75
 #define SERVO_HOLD_MS       2500
 /*
-===================================
-Alert and Emergency Configurations
-===================================
-*/
-
-#define ALERT_BLINK_MS 500
-#define ALERT_BLINK_COUNT 2
+ * Alert and Emergency Configurations
+ * NOTE: ALERT_BLINK_MS and ALERT_BLINK_COUNT were only used by the commented-out
+ * STATUS_OBSTACLE handler in code.ino. Kept commented out until obstacle
+ * detection is re-introduced.
+ */
+// #define ALERT_BLINK_MS 500
+// #define ALERT_BLINK_COUNT 2
 
 /*
 ==============================
@@ -128,7 +130,7 @@ enum SysStatus {
 const char* const STATUS_TEXT[] = {
   "Ready",          // STATUS_READY
   "Running",        // STATUS_RUNNING
-  "Obstacle!",      // STATUS_OBSTACLE
+  // "Obstacle!",   // Commented out with STATUS_OBSTACLE to keep STATUS_TEXT[] indices aligned
   "Sensor Error!"
 };
 

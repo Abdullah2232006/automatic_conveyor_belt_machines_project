@@ -61,11 +61,12 @@ void forceStop() {
  * Handles BTN_RESUME presses based on the current system state:
  *  - STATUS_READY:      Initial startup (moves servos home and starts belt).
  *  - STATUS_SENSOR_ERR: Clears TCS3200 error state and restarts the belt.
- *  - Force-stopped:     Clears forceStopped and resumes from Obstacle if needed.
+ *  - Force-stopped:     Clears forceStopped to resume the belt.
  */
 void forceResume() {
   // First press at startup: start the system from Ready -> Running
   if (sysStatus == STATUS_READY) {
+    forceStopped = false;
     setSysStatus(STATUS_RUNNING);
     servoStart();
     requestMotorRun();
@@ -87,11 +88,16 @@ void forceResume() {
   if (!forceStopped) return;
   forceStopped = false;
 
-  // If stopped due to an obstacle, clear the obstacle and reset pending color
-  if (sysStatus == STATUS_OBSTACLE) {
-    setSysStatus(STATUS_RUNNING);
-    setColorState(COLOR_NONE);
-  }
+  /*
+   * Obstacle recovery commented out: STATUS_OBSTACLE is dead code (never set
+   * anywhere since 05_Servo.h pauses TCS reads during SERVO_HOLD_MS). Also,
+   * clearing detectedColor here without resetting activeServoColor / servoBusy
+   * would desync 04_TCS.h and 05_Servo.h if an obstacle occurred mid-sort.
+   */
+  // if (sysStatus == STATUS_OBSTACLE) {
+  //   setSysStatus(STATUS_RUNNING);
+  //   setColorState(COLOR_NONE);
+  // }
 
   Serial.println(F("[CTRL] Force Resume"));
 }
@@ -141,7 +147,6 @@ void setup() {
  * Main non-blocking control loop:
  *  1. Poll user buttons first so Force Stop is always immediate.
  *  2. Update motor PWM/braking, LCD display, servo timers, and color sensor.
- *  3. Trigger emergency brake + alert blink if STATUS_OBSTACLE is raised.
  */
 void loop() {
   // 1) Poll pushbuttons first — responsive in every system state
@@ -159,18 +164,26 @@ void loop() {
   tcsUpdate();                      // Live TCS3200 color sensor reading
 #endif
 
-  // 3) Emergency stop & visual alert when an obstacle state is triggered
-  if (sysStatus == STATUS_OBSTACLE && !forceStopped) {
-    // The next 3 lines simulates the normal braking behavior of the belt when an obstacle is detected
-    forceStop();                    // Engage (1,1) dynamic brake
-    delay(255);                     // Hold dynamic brake for 255ms
-    motorStop();                    // Release the (1,1) brake before blinking
-
-    for (int i = 0; i < ALERT_BLINK_COUNT; i++) {
-      digitalWrite(PIN_ALERT, HIGH);
-      delay(ALERT_BLINK_MS);
-      digitalWrite(PIN_ALERT, LOW);
-      delay(ALERT_BLINK_MS);
-    }
-  }
+  /*
+   * 3) Obstacle emergency stop & visual alert — COMMENTED OUT:
+   *  - Dead code: setSysStatus(STATUS_OBSTACLE) is never called anywhere (05_Servo.h
+   *    pauses TCS reads during SERVO_HOLD_MS instead of flagging an obstacle).
+   *  - Calling forceStop() sets forceStopped = true, causing lcdUpdate() to show
+   *    "Force Stopped" instead of "Obstacle!".
+   *  - Uses blocking delay() calls (~2.255s total), freezing buttons and LCD, and
+   *    duplicates motorUpdate()'s non-blocking BRAKE_HOLD_MS auto-release.
+   */
+  // if (sysStatus == STATUS_OBSTACLE && !forceStopped) {
+  //   // The next 3 lines simulates the normal braking behavior of the belt when an obstacle is detected
+  //   forceStop();                    // Engage (1,1) dynamic brake
+  //   delay(255);                     // Hold dynamic brake for 255ms
+  //   motorStop();                    // Release the (1,1) brake before blinking
+  //
+  //   for (int i = 0; i < ALERT_BLINK_COUNT; i++) {
+  //     digitalWrite(PIN_ALERT, HIGH);
+  //     delay(ALERT_BLINK_MS);
+  //     digitalWrite(PIN_ALERT, LOW);
+  //     delay(ALERT_BLINK_MS);
+  //   }
+  // }
 }
